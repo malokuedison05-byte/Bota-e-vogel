@@ -142,13 +142,19 @@ open(el("h2",t.find+": "+t.w[c][n]),...(lang==="sq"?[el("button","🔊",()=>hear
 function play(v){close();const p=document.createElement("video");url=URL.createObjectURL(v.file);p.src=url;p.controls=true;p.playsInline=true;open(p)}
 let online=[];
 function watch(f){close();const v=document.createElement("video");v.src=encodeURIComponent(f);v.controls=true;v.playsInline=true;open(v);v.play().catch(()=>{})}
-fetch("https://api.github.com/repos/malokuedison05-byte/Bota-e-vogel/contents/").then(r=>r.ok?r.json():[]).then(l=>{online=l.map(f=>f.name).filter(n=>/^(sq|en|de)-.+\.(mp4|mov|m4v)$/i.test(n));render()}).catch(()=>{});
+fetch("https://api.github.com/repos/malokuedison05-byte/Bota-e-vogel/contents/").then(r=>r.ok?r.json():[]).then(l=>{songs=l.map(f=>f.name).filter(n=>/^ninulla-.+\.(m4a|mp3)$/i.test(n));online=l.map(f=>f.name).filter(n=>/^(sq|en|de)-.+\.(mp4|mov|m4v)$/i.test(n));render()}).catch(()=>{});
+let songs=[];
+function lullabies(){close();const a=new Audio(),g=el("div",""),h=el("h2","🌙 Ninulla");voice=a;a.controls=true;a.style.width="100%";
+g.className="row";
+if(!songs.length)g.append(el("p","Ende s’ka ninulla."));
+g.append(...songs.map(n=>el("button","🎵 "+n.replace(/^ninulla-/i,"").replace(/\.[^.]+$/,"").replace(/[-_]/g," "),()=>{a.src=encodeURIComponent(n);a.play().catch(()=>{})})));
+open(h,g,a)}
 function render(){const t=T[lang];document.documentElement.lang=lang;
 $("langs").replaceChildren(...Object.keys(T).map(k=>{const b=el("button",T[k].n,()=>{lang=k;close();$("panel").hidden=true;render()});b.setAttribute("aria-pressed",k===lang);return b}));
 const mine=videos.filter(v=>v.lang===lang&&(!v.age||v.age===age));
 $("ages").replaceChildren(...Object.keys(AGES).map(k=>{const b=el("button",k,()=>{age=k;close();$("panel").hidden=true;render()});b.setAttribute("aria-pressed",k===age);return b}));
 const tiles=AGES[age].map(c=>tile(P[c][0],t.cats[c],BG[c%4],()=>lesson(c,0))).concat(mine.map(v=>tile("▶️",v.name,"var(--a)",()=>play(v))));
-tiles.unshift(tile("🔤","ABC","var(--b)",()=>movie(false)),tile("🔢","1–10","var(--d)",()=>movie(true)));tiles.unshift(tile("🎮",t.play,"var(--c)",game));online.filter(n=>n.toLowerCase().startsWith(lang+"-")).forEach(n=>tiles.push(tile("🎬",n.slice(3).replace(/\.[^.]+$/,"").replace(/[-_]/g," "),"var(--a)",()=>watch(n))));if(lang==="sq")tiles.unshift(tile("🐤","Përralla","var(--a)",()=>tale(0)));if(lang==="sq")tiles.unshift(tile("🍎","Numëro","var(--b)",count));if(lang==="sq")tiles.unshift(tile("🧠","Kujtesa","var(--c)",memory));if(lang==="sq")tiles.unshift(tile("🖍️","Ngjyros","var(--a)",paint),tile("🖐️","Trupi im","var(--d)",()=>board(X.body)),tile("📅","Ditët dhe stinët","var(--b)",()=>board(X.days)),tile("🙏","Fjalët e mira","var(--c)",()=>slides(X.polite,0)),tile("🐰","Lepurushi","var(--a)",()=>slides(X.tale2,0)));$("grid").replaceChildren(...tiles);$("parent").textContent="🔒 "+t.parent;$("help").textContent=t.help;
+tiles.unshift(tile("🔤","ABC","var(--b)",()=>movie(false)),tile("🔢","1–10","var(--d)",()=>movie(true)));tiles.unshift(tile("🎮",t.play,"var(--c)",game));online.filter(n=>n.toLowerCase().startsWith(lang+"-")).forEach(n=>tiles.push(tile("🎬",n.slice(3).replace(/\.[^.]+$/,"").replace(/[-_]/g," "),"var(--a)",()=>watch(n))));if(lang==="sq")tiles.unshift(tile("🌙","Ninulla","var(--d)",lullabies));if(lang==="sq")tiles.unshift(tile("🐤","Përralla","var(--a)",()=>tale(0)));if(lang==="sq")tiles.unshift(tile("🍎","Numëro","var(--b)",count));if(lang==="sq")tiles.unshift(tile("🧠","Kujtesa","var(--c)",memory));if(lang==="sq")tiles.unshift(tile("🖍️","Ngjyros","var(--a)",paint),tile("🖐️","Trupi im","var(--d)",()=>board(X.body)),tile("📅","Ditët dhe stinët","var(--b)",()=>board(X.days)),tile("🙏","Fjalët e mira","var(--c)",()=>slides(X.polite,0)),tile("🐰","Lepurushi","var(--a)",()=>slides(X.tale2,0)));$("grid").replaceChildren(...tiles);$("parent").textContent="🔒 "+t.parent;$("help").textContent=t.help;
 $("list").replaceChildren(...mine.map(v=>el("button",t.del+": "+v.name,()=>{try{db.transaction("v","readwrite").objectStore("v").delete(v.id).onsuccess=load}catch(e){}})))}
 function tile(icon,name,bg,fn){const b=el("button","",fn);b.className="tile";b.style.background=bg;b.append(el("span",icon),name);return b}
 function load(){try{db.transaction("v").objectStore("v").getAll().onsuccess=e=>{videos=e.target.result;render()}}catch(e){}}
