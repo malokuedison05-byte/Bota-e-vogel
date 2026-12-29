@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="sq">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bota e Vogël</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#8fc6ff">
+<meta name="claude:search" content="A children's learning video app prototype in Albanian, English and German. Kids watch short picture lessons about animals, numbers and colors; a parent area adds approved videos from the device.">
+<style>
+:root{--bg:#e8f6ff;--ink:#14324a;--card:#fff;--a:#ffcf33;--b:#6fd08c;--c:#ff9ec4;--d:#8fc6ff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10222f;--ink:#eef7ff;--card:#1c3648;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10222f;--ink:#eef7ff;--card:#1c3648;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{margin:4px 0 12px;font-size:2rem}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:3px solid var(--ink);border-radius:16px;padding:10px 14px;max-width:100%}
+button{cursor:pointer}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+[aria-pressed="true"]{background:var(--a);color:#14324a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{font-size:1.1rem;min-height:130px;color:#14324a;overflow-wrap:anywhere}
+.tile span{display:block;font-size:3.5rem}
+#stage{text-align:center;background:var(--card);border:3px solid var(--ink);border-radius:24px;padding:20px;margin-bottom:14px}
+#pic{font-size:7rem;line-height:1.2}
+#word{font-size:2.2rem}
+video{width:100%;border-radius:16px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Bota e Vogël 🌈</h1>
+<div class="row" id="langs"></div>
+<div class="row" id="ages"></div>
+<div id="stage" hidden></div>
+<div class="grid" id="grid"></div>
+<p><button id="parent"></button></p>
+<section id="panel" hidden>
+<p id="help"></p>
+<input type="file" id="file" accept="video/*">
+<p id="msg" role="status"></p>
+<div id="list"></div>
+</section>
+</main>
+<script>
+const T={
+sq:{n:"Shqip",parent:"Për prindërit",ask:"Sa bëjnë",help:"Shto vetëm video që i ke parë vetë. Ato ruhen vetëm në këtë pajisje, për gjuhën e zgjedhur.",next:"Tjetra",close:"Mbyll",del:"Fshi",err:"Videoja nuk u ruajt. Provo një video më të vogël.",cats:["Kafshët","Numrat","Ngjyrat","Planetët","Frutat","Format","Automjetet"],play:"Luaj",find:"Gjej",w:[["qeni","macja","lopa","peshku"],["një","dy","tre","katër"],["e kuqe","e kaltër","e gjelbër","e verdhë"],["dielli","toka","hëna","saturni"],["molla","banania","dardha","luleshtrydhja"],["rrethi","katrori","trekëndëshi","ylli"],["vetura","autobusi","treni","aeroplani"]]},
+en:{n:"English",parent:"For parents",ask:"What is",help:"Only add videos you have watched yourself. They stay on this device, under the chosen language.",next:"Next",close:"Close",del:"Delete",err:"The video was not saved. Try a smaller one.",cats:["Animals","Numbers","Colors","Planets","Fruits","Shapes","Vehicles"],play:"Play",find:"Find",w:[["dog","cat","cow","fish"],["one","two","three","four"],["red","blue","green","yellow"],["sun","earth","moon","Saturn"],["apple","banana","pear","strawberry"],["circle","square","triangle","star"],["car","bus","train","airplane"]]},
+de:{n:"Deutsch",parent:"Für Eltern",ask:"Wie viel ist",help:"Füge nur Videos hinzu, die du selbst angesehen hast. Sie bleiben auf diesem Gerät, in der gewählten Sprache.",next:"Weiter",close:"Schließen",del:"Löschen",err:"Das Video wurde nicht gespeichert. Versuche ein kleineres.",cats:["Tiere","Zahlen","Farben","Planeten","Obst","Formen","Fahrzeuge"],play:"Spielen",find:"Finde",w:[["der Hund","die Katze","die Kuh","der Fisch"],["eins","zwei","drei","vier"],["rot","blau","grün","gelb"],["die Sonne","die Erde","der Mond","der Saturn"],["der Apfel","die Banane","die Birne","die Erdbeere"],["der Kreis","das Quadrat","das Dreieck","der Stern"],["das Auto","der Bus","der Zug","das Flugzeug"]]}};
+const P=[["🐶","🐱","🐮","🐟"],["1️⃣","2️⃣","3️⃣","4️⃣"],["🔴","🔵","🟢","🟡"],["☀️","🌍","🌙","🪐"],["🍎","🍌","🍐","🍓"],["⚪","🟧","🔺","⭐"],["🚗","🚌","🚆","✈️"]],BG=["var(--b)","var(--d)","var(--c)","var(--a)"];
+const AGES={"1–3":[0,2,4,6],"4–6":[0,1,2,4,5,6],"7–10":[0,1,2,3,4,5,6]};let age="1–3";
+const $=id=>document.getElementById(id);
+let lang="sq",videos=[],db,url;
+function el(tag,text,fn){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e}
+function close(){clearInterval(timer);timer=0;$("stage").hidden=true;$("stage").replaceChildren();if(url)URL.revokeObjectURL(url);url=null;window.speechSynthesis?.cancel()}
+function open(...nodes){const s=$("stage");s.replaceChildren(...nodes,el("button",T[lang].close,close));s.hidden=false;s.scrollIntoView()}
+function lesson(c,i){close();const t=T[lang],pic=el("div",P[c][i]),word=el("div",t.w[c][i]);pic.id="pic";word.id="word";
+const say=()=>{const s=window.speechSynthesis;if(!s)return;const v=s.getVoices().find(v=>v.lang.startsWith(lang));if(!v)return;const u=new SpeechSynthesisUtterance(t.w[c][i]);u.voice=v;u.rate=.8;s.cancel();s.speak(u)};
+open(pic,word,el("button","🔊",say),el("button",t.next,()=>lesson(c,(i+1)%4)));say()}
+const ABC={sq:"A B C Ç D Dh E Ë F G Gj H I J K L Ll M N Nj O P Q R Rr S Sh T Th U V X Xh Y Z Zh".split(" "),en:[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"],de:[..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜß"]};
+const NUM={sq:"një dy tre katër pesë gjashtë shtatë tetë nëntë dhjetë".split(" "),en:"one two three four five six seven eight nine ten".split(" "),de:"eins zwei drei vier fünf sechs sieben acht neun zehn".split(" ")};
+let timer;
+function movie(num){close();const list=num?NUM[lang]:ABC[lang];let i=0;const pic=el("div",""),word=el("div","");pic.id="pic";word.id="word";
+const show=()=>{const x=list[i];pic.textContent=num?i+1:x.length>1?x+" "+x.toLowerCase():x==="ß"?x:x+x.toLowerCase();word.textContent=num?x+" "+"⭐".repeat(i+1):"";
+pic.animate?.([{transform:"scale(.3)"},{transform:"scale(1)"}],matchMedia("(prefers-reduced-motion: reduce)").matches?0:500);
+const s=window.speechSynthesis,v=s?.getVoices().find(v=>v.lang.startsWith(lang));if(v){const u=new SpeechSynthesisUtterance(num?x:x.toLowerCase());u.voice=v;u.rate=.8;s.cancel();s.speak(u)}};
+const stop=()=>{clearInterval(timer);timer=0;btn.textContent="▶️"},start=()=>{btn.textContent="⏸️";timer=setInterval(()=>{if(i===list.length-1)return stop();i++;show()},2500)};
+const btn=el("button","",()=>{if(timer)return stop();if(i===list.length-1){i=0;show()}start()});
+open(pic,word,btn);show();start()}
+function game(){close();const t=T[lang],l=AGES[age],c=l[Math.floor(Math.random()*l.length)],n=Math.floor(Math.random()*4);
+const res=el("div",""),row=el("div","");row.className="row";res.setAttribute("role","status");
+row.append(...P[c].map((x,i)=>{const b=el("button",x,()=>{res.textContent=i===n?"🎉⭐👏":"🤔";if(i===n)setTimeout(()=>{if(row.isConnected)game()},1200)});b.style.fontSize="3rem";return b}));
+open(el("h2",t.find+": "+t.w[c][n]),row,res)}
+function play(v){close();const p=document.createElement("video");url=URL.createObjectURL(v.file);p.src=url;p.controls=true;p.playsInline=true;open(p)}
+let online=[];
+function watch(f){close();const v=document.createElement("video");v.src=encodeURIComponent(f);v.controls=true;v.playsInline=true;open(v);v.play().catch(()=>{})}
+fetch("https://api.github.com/repos/malokuedison05-byte/Bota-e-vogel/contents/").then(r=>r.ok?r.json():[]).then(l=>{online=l.map(f=>f.name).filter(n=>/^(sq|en|de)-.+\.(mp4|mov|m4v)$/i.test(n));render()}).catch(()=>{});
+function render(){const t=T[lang];document.documentElement.lang=lang;
+$("langs").replaceChildren(...Object.keys(T).map(k=>{const b=el("button",T[k].n,()=>{lang=k;close();$("panel").hidden=true;render()});b.setAttribute("aria-pressed",k===lang);return b}));
+const mine=videos.filter(v=>v.lang===lang&&(!v.age||v.age===age));
+$("ages").replaceChildren(...Object.keys(AGES).map(k=>{const b=el("button",k,()=>{age=k;close();$("panel").hidden=true;render()});b.setAttribute("aria-pressed",k===age);return b}));
+const tiles=AGES[age].map(c=>tile(P[c][0],t.cats[c],BG[c%4],()=>lesson(c,0))).concat(mine.map(v=>tile("▶️",v.name,"var(--a)",()=>play(v))));
+tiles.unshift(tile("🔤","ABC","var(--b)",()=>movie(false)),tile("🔢","1–10","var(--d)",()=>movie(true)));tiles.unshift(tile("🎮",t.play,"var(--c)",game));online.filter(n=>n.toLowerCase().startsWith(lang+"-")).forEach(n=>tiles.push(tile("🎬",n.slice(3).replace(/\.[^.]+$/,"").replace(/[-_]/g," "),"var(--a)",()=>watch(n))));$("grid").replaceChildren(...tiles);$("parent").textContent="🔒 "+t.parent;$("help").textContent=t.help;
+$("list").replaceChildren(...mine.map(v=>el("button",t.del+": "+v.name,()=>{try{db.transaction("v","readwrite").objectStore("v").delete(v.id).onsuccess=load}catch(e){}})))}
+function tile(icon,name,bg,fn){const b=el("button","",fn);b.className="tile";b.style.background=bg;b.append(el("span",icon),name);return b}
+function load(){try{db.transaction("v").objectStore("v").getAll().onsuccess=e=>{videos=e.target.result;render()}}catch(e){}}
+$("parent").onclick=()=>{const p=$("panel");if(!p.hidden){p.hidden=true;return}
+const a=6+Math.floor(Math.random()*4),b=6+Math.floor(Math.random()*4),i=el("input",""),q=el("div",T[lang].ask+" "+a+" × "+b+"?");i.inputMode="numeric";i.oninput=()=>{if(+i.value===a*b){close();p.hidden=false;p.scrollIntoView()}};close();open(q,i)};
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;$("msg").textContent="";const fail=()=>$("msg").textContent=T[lang].err;
+try{const tx=db.transaction("v","readwrite");tx.objectStore("v").add({lang,age,name:f.name.replace(/\.[^.]+$/,""),file:f});tx.oncomplete=load;tx.onabort=fail}catch(x){fail()}e.target.value=""};
+try{const r=indexedDB.open("bota",1);r.onupgradeneeded=()=>r.result.createObjectStore("v",{keyPath:"id",autoIncrement:true});r.onsuccess=()=>{db=r.result;load()}}catch(e){}
+navigator.storage?.persist?.().catch(()=>{});
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
