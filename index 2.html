@@ -53,12 +53,30 @@ de:{n:"Deutsch",parent:"Für Eltern",ask:"Wie viel ist",help:"Füge nur Videos h
 const P=[["🐶","🐱","🐮","🐟"],["1️⃣","2️⃣","3️⃣","4️⃣"],["🔴","🔵","🟢","🟡"],["☀️","🌍","🌙","🪐"],["🍎","🍌","🍐","🍓"],["⚪","🟧","🔺","⭐"],["🚗","🚌","🚆","✈️"]],BG=["var(--b)","var(--d)","var(--c)","var(--a)"];
 const AGES={"1–3":[0,2,4,6],"4–6":[0,1,2,4,5,6],"7–10":[0,1,2,3,4,5,6]};let age="1–3";
 const $=id=>document.getElementById(id);
-let lang="sq",videos=[],db,url;
+let voice,lang="sq",videos=[],db,url;
 function el(tag,text,fn){const e=document.createElement(tag);e.textContent=text;if(fn)e.onclick=fn;return e}
-function close(){clearInterval(timer);timer=0;$("stage").hidden=true;$("stage").replaceChildren();if(url)URL.revokeObjectURL(url);url=null;window.speechSynthesis?.cancel()}
+function close(){voice?.pause();clearInterval(timer);timer=0;$("stage").hidden=true;$("stage").replaceChildren();if(url)URL.revokeObjectURL(url);url=null;window.speechSynthesis?.cancel()}
 function open(...nodes){const s=$("stage");s.replaceChildren(...nodes,el("button",T[lang].close,close));s.hidden=false;s.scrollIntoView()}
+function softVoice(){const all=(window.speechSynthesis?.getVoices()||[]).filter(v=>v.lang.startsWith(lang));
+const score=v=>(/premium|enhanced|natural/i.test(v.name+v.voiceURI)?4:0)+(/samantha|anna|petra|karen|female/i.test(v.name)?2:0)+(v.default?1:0);
+return all.sort((a,b)=>score(b)-score(a))[0]}
+const STORY=[
+["🐤 🏡","Një ditë, zogu i vogël Cicërimi doli të shëtiste nga foleja e tij."],
+["🐤 🦋","Ai pa një flutur shumëngjyrëshe dhe fluturoi pas saj."],
+["🐤 🌳","Pas pak, Cicërimi pa përreth: “Ku është shtëpia ime?”"],
+["🐤 🐰","Lepurushi i tha: “Mos u mërzit, do të të ndihmoj!”"],
+["🐰 🐤 🌷","Bashkë kaluan nëpër lule, duke kënduar një këngë."],
+["🐤 ❤️ 🏡","Ja foleja! Mami e përqafoi fort. Cicërimi falënderoi mikun e tij. Fund."]];
+function tale(i){close();const [e,x]=STORY[i],pic=el("div",""),p=el("p",x);pic.id="pic";p.style.fontSize="1.5rem";
+e.split(" ").forEach((c,n)=>{const m=el("span",c);m.style.display="inline-block";pic.append(m);
+if(!matchMedia("(prefers-reduced-motion: reduce)").matches)m.animate?.([{transform:"translateY(0) rotate(-6deg)"},{transform:"translateY(-18px) rotate(6deg)"}],{duration:900,delay:n*250,iterations:Infinity,direction:"alternate",easing:"ease-in-out"})});
+const say=()=>{voice?.pause();voice=new Audio("sq-perralla-"+(i+1)+".m4a");voice.play().catch(e=>{if(e.name!=="NotSupportedError")return;const s=window.speechSynthesis,v=softVoice();if(!v)return;const u=new SpeechSynthesisUtterance(x);u.voice=v;u.rate=.72;u.pitch=1.1;s.cancel();s.speak(u)})};
+const row=el("div","");row.className="row";row.style.justifyContent="center";
+if(i)row.append(el("button","⬅️",()=>tale(i-1)));row.append(el("button","🔊",say));
+row.append(i<STORY.length-1?el("button","➡️",()=>tale(i+1)):el("button","🔁",()=>tale(0)));
+open(pic,p,row);say()}
 function lesson(c,i){close();const t=T[lang],pic=el("div",P[c][i]),word=el("div",t.w[c][i]);pic.id="pic";word.id="word";
-const say=()=>{const s=window.speechSynthesis;if(!s)return;const v=s.getVoices().find(v=>v.lang.startsWith(lang));if(!v)return;const u=new SpeechSynthesisUtterance(t.w[c][i]);u.voice=v;u.rate=.8;s.cancel();s.speak(u)};
+const say=()=>{const s=window.speechSynthesis;if(!s)return;const v=softVoice();if(!v)return;const u=new SpeechSynthesisUtterance(t.w[c][i]);u.voice=v;u.rate=.72;u.pitch=1.1;u.volume=.9;s.cancel();s.speak(u)};
 open(pic,word,el("button","🔊",say),el("button",t.next,()=>lesson(c,(i+1)%4)));say()}
 const ABC={sq:"A B C Ç D Dh E Ë F G Gj H I J K L Ll M N Nj O P Q R Rr S Sh T Th U V X Xh Y Z Zh".split(" "),en:[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"],de:[..."ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜß"]};
 const NUM={sq:"një dy tre katër pesë gjashtë shtatë tetë nëntë dhjetë".split(" "),en:"one two three four five six seven eight nine ten".split(" "),de:"eins zwei drei vier fünf sechs sieben acht neun zehn".split(" ")};
@@ -66,7 +84,7 @@ let timer;
 function movie(num){close();const list=num?NUM[lang]:ABC[lang];let i=0;const pic=el("div",""),word=el("div","");pic.id="pic";word.id="word";
 const show=()=>{const x=list[i];pic.textContent=num?i+1:x.length>1?x+" "+x.toLowerCase():x==="ß"?x:x+x.toLowerCase();word.textContent=num?x+" "+"⭐".repeat(i+1):"";
 pic.animate?.([{transform:"scale(.3)"},{transform:"scale(1)"}],matchMedia("(prefers-reduced-motion: reduce)").matches?0:500);
-const s=window.speechSynthesis,v=s?.getVoices().find(v=>v.lang.startsWith(lang));if(v){const u=new SpeechSynthesisUtterance(num?x:x.toLowerCase());u.voice=v;u.rate=.8;s.cancel();s.speak(u)}};
+const s=window.speechSynthesis,v=softVoice();if(v){const u=new SpeechSynthesisUtterance(num?x:x.toLowerCase());u.voice=v;u.rate=.72;u.pitch=1.1;u.volume=.9;s.cancel();s.speak(u)}};
 const stop=()=>{clearInterval(timer);timer=0;btn.textContent="▶️"},start=()=>{btn.textContent="⏸️";timer=setInterval(()=>{if(i===list.length-1)return stop();i++;show()},2500)};
 const btn=el("button","",()=>{if(timer)return stop();if(i===list.length-1){i=0;show()}start()});
 open(pic,word,btn);show();start()}
@@ -83,7 +101,7 @@ $("langs").replaceChildren(...Object.keys(T).map(k=>{const b=el("button",T[k].n,
 const mine=videos.filter(v=>v.lang===lang&&(!v.age||v.age===age));
 $("ages").replaceChildren(...Object.keys(AGES).map(k=>{const b=el("button",k,()=>{age=k;close();$("panel").hidden=true;render()});b.setAttribute("aria-pressed",k===age);return b}));
 const tiles=AGES[age].map(c=>tile(P[c][0],t.cats[c],BG[c%4],()=>lesson(c,0))).concat(mine.map(v=>tile("▶️",v.name,"var(--a)",()=>play(v))));
-tiles.unshift(tile("🔤","ABC","var(--b)",()=>movie(false)),tile("🔢","1–10","var(--d)",()=>movie(true)));tiles.unshift(tile("🎮",t.play,"var(--c)",game));online.filter(n=>n.toLowerCase().startsWith(lang+"-")).forEach(n=>tiles.push(tile("🎬",n.slice(3).replace(/\.[^.]+$/,"").replace(/[-_]/g," "),"var(--a)",()=>watch(n))));$("grid").replaceChildren(...tiles);$("parent").textContent="🔒 "+t.parent;$("help").textContent=t.help;
+tiles.unshift(tile("🔤","ABC","var(--b)",()=>movie(false)),tile("🔢","1–10","var(--d)",()=>movie(true)));tiles.unshift(tile("🎮",t.play,"var(--c)",game));online.filter(n=>n.toLowerCase().startsWith(lang+"-")).forEach(n=>tiles.push(tile("🎬",n.slice(3).replace(/\.[^.]+$/,"").replace(/[-_]/g," "),"var(--a)",()=>watch(n))));if(lang==="sq")tiles.unshift(tile("🐤","Përralla","var(--a)",()=>tale(0)));$("grid").replaceChildren(...tiles);$("parent").textContent="🔒 "+t.parent;$("help").textContent=t.help;
 $("list").replaceChildren(...mine.map(v=>el("button",t.del+": "+v.name,()=>{try{db.transaction("v","readwrite").objectStore("v").delete(v.id).onsuccess=load}catch(e){}})))}
 function tile(icon,name,bg,fn){const b=el("button","",fn);b.className="tile";b.style.background=bg;b.append(el("span",icon),name);return b}
 function load(){try{db.transaction("v").objectStore("v").getAll().onsuccess=e=>{videos=e.target.result;render()}}catch(e){}}
