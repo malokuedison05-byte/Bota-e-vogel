@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20180%20180%22%20width%3D%22180%22%20height%3D%22180%22%3E%3Crect%20width%3D%22180%22%20height%3D%22180%22%20fill%3D%22%238fc6ff%22/%3E%0A%3Ccircle%20cx%3D%2290%22%20cy%3D%22178%22%20r%3D%2278%22%20fill%3D%22%236fd08c%22/%3E%3Cpath%20d%3D%22M40%20140q22-24%2046-8t-10%2030q-30%206-36-22zM122%20128q28%202%2034%2034l-24%2018q-24-30-10-52z%22%20fill%3D%22%234db36c%22/%3E%0A%3Ccircle%20cx%3D%2288%22%20cy%3D%2274%22%20r%3D%2244%22%20fill%3D%22%23ffcf33%22/%3E%3Cpath%20d%3D%22M48%2072q-26-4-24-26%2022%202%2032%2012z%22%20fill%3D%22%23ffb300%22/%3E%3Cpath%20d%3D%22M70%2076q26-10%2036%2014-24%2020-36-14z%22%20fill%3D%22%23ffb300%22/%3E%0A%3Ccircle%20cx%3D%22106%22%20cy%3D%2262%22%20r%3D%228%22%20fill%3D%22%2314324a%22/%3E%3Ccircle%20cx%3D%22109%22%20cy%3D%2259%22%20r%3D%222.6%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M129%2068l26%208-25%2013z%22%20fill%3D%22%23ff7a45%22/%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%2282%22%20r%3D%227%22%20fill%3D%22%23ff9ec4%22/%3E%0A%3Cpath%20d%3D%22M76%20116v16m22-18v16%22%20stroke%3D%22%23ff7a45%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E">
 <title>Bota e Vogël</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -28,11 +29,28 @@ button{cursor:pointer}
 #word{font-size:2.2rem}
 video{width:100%;border-radius:16px}
 [hidden]{display:none!important}
+/* dizajni i ri */
+:root{--sky1:#bfe6ff;--sky2:#fff6d9;--hill:#8fd67a;--bg:var(--sky1)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--sky1:#0e1b3d;--sky2:#243a63;--hill:#2e6b4a;--bg:var(--sky1)}}
+:root[data-theme="dark"]{--sky1:#0e1b3d;--sky2:#243a63;--hill:#2e6b4a;--bg:var(--sky1)}
+body{background:linear-gradient(var(--sky1),var(--sky2) 70%) fixed;min-height:100vh}
+main{padding-bottom:90px}
+body::after{content:"";position:fixed;left:-20%;right:-20%;bottom:-70px;height:130px;border-radius:50% 50% 0 0;background:var(--hill);z-index:-1}
+h1{text-align:center;font-size:2.4rem;font-weight:900;margin:8px 0 16px}
+.row{justify-content:center}
+button{border:0;border-radius:999px;box-shadow:0 5px 0 rgba(20,50,74,.28);transition:transform .08s,box-shadow .08s}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(20,50,74,.28)}
+button:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+.grid{gap:16px 12px}
+.tile{border-radius:28px;border:4px solid #fff;min-height:140px;font-weight:800;box-shadow:0 7px 0 rgba(20,50,74,.25)}
+.tile span{width:84px;height:84px;margin:0 auto 6px;border-radius:50%;background:rgba(255,255,255,.75);font-size:3rem;line-height:84px;white-space:nowrap}
+#stage{border:6px solid var(--a);border-radius:32px;box-shadow:0 10px 0 rgba(20,50,74,.18)}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
 </style>
 </head>
 <body>
 <main>
-<h1>Bota e Vogël 🌈</h1>
+<img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20180%20180%22%20width%3D%22180%22%20height%3D%22180%22%3E%3Crect%20width%3D%22180%22%20height%3D%22180%22%20fill%3D%22%238fc6ff%22/%3E%0A%3Ccircle%20cx%3D%2290%22%20cy%3D%22178%22%20r%3D%2278%22%20fill%3D%22%236fd08c%22/%3E%3Cpath%20d%3D%22M40%20140q22-24%2046-8t-10%2030q-30%206-36-22zM122%20128q28%202%2034%2034l-24%2018q-24-30-10-52z%22%20fill%3D%22%234db36c%22/%3E%0A%3Ccircle%20cx%3D%2288%22%20cy%3D%2274%22%20r%3D%2244%22%20fill%3D%22%23ffcf33%22/%3E%3Cpath%20d%3D%22M48%2072q-26-4-24-26%2022%202%2032%2012z%22%20fill%3D%22%23ffb300%22/%3E%3Cpath%20d%3D%22M70%2076q26-10%2036%2014-24%2020-36-14z%22%20fill%3D%22%23ffb300%22/%3E%0A%3Ccircle%20cx%3D%22106%22%20cy%3D%2262%22%20r%3D%228%22%20fill%3D%22%2314324a%22/%3E%3Ccircle%20cx%3D%22109%22%20cy%3D%2259%22%20r%3D%222.6%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M129%2068l26%208-25%2013z%22%20fill%3D%22%23ff7a45%22/%3E%3Ccircle%20cx%3D%22112%22%20cy%3D%2282%22%20r%3D%227%22%20fill%3D%22%23ff9ec4%22/%3E%0A%3Cpath%20d%3D%22M76%20116v16m22-18v16%22%20stroke%3D%22%23ff7a45%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E" alt="" width="118" height="118" style="display:block;margin:4px auto 0;border-radius:30px;border:4px solid #fff"><h1>Bota e Vogël</h1>
 <div class="row" id="langs"></div>
 <div class="row" id="ages"></div>
 <div id="stage" hidden></div>
