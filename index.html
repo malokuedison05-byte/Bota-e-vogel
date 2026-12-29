@@ -97,6 +97,17 @@ const opts=new Set([n]);while(opts.size<3)opts.add(1+Math.floor(Math.random()*ma
 const pics=el("div",f.repeat(n)),res=el("div",""),row=el("div","");pics.style.cssText="font-size:3rem;overflow-wrap:anywhere";row.className="row";row.style.justifyContent="center";res.style.fontSize="2rem";res.setAttribute("role","status");
 let done=false;row.append(...[...opts].sort((a,b)=>a-b).map(x=>{const b=el("button",String(x),()=>{if(done)return;if(x===n){done=true;res.textContent="🎉 Bravo!";hear(E.ok);setTimeout(()=>{if(row.isConnected)count()},1800)}else{res.textContent="🤔";hear(E.no)}});b.style.fontSize="2.5rem";b.style.minWidth="80px";return b}));
 open(el("h2","Sa janë?"),pics,row,res,el("button","🔊",()=>hear(E.q)));hear(E.q)}
+function memory(){close();const k=age==="1–3"?3:age==="4–6"?4:6;
+const pool=[0,4,6].flatMap(c=>P[c].map((e,i)=>({e,b:W[c][i]}))).sort(()=>Math.random()-.5).slice(0,k);
+const cards=pool.concat(pool).sort(()=>Math.random()-.5),grid=el("div",""),res=el("div","");
+grid.style.cssText="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px";if(k===4)grid.style.gridTemplateColumns="repeat(4,1fr)";res.style.fontSize="2rem";res.setAttribute("role","status");
+let first=null,busy=false,found=0;
+grid.append(...cards.map(c=>{const b=el("button","❓",()=>{if(busy||b.textContent!=="❓")return;b.textContent=c.e;hear(c.b);
+if(!first){first={b,c};return}const a=first;first=null;
+if(a.c.e===c.e){if(++found===k){res.textContent="🎉 Bravo!";setTimeout(()=>{if(grid.isConnected)hear(E.ok)},1500)}}
+else{busy=true;setTimeout(()=>{a.b.textContent=b.textContent="❓";busy=false},1300)}});
+b.style.cssText="font-size:2.5rem;min-height:80px;padding:4px";return b}));
+open(grid,res,el("button","🔁",memory))}
 function game(){close();const t=T[lang],l=AGES[age],c=l[Math.floor(Math.random()*l.length)],n=Math.floor(Math.random()*4);
 const res=el("div",""),row=el("div","");row.className="row";res.setAttribute("role","status");
 row.append(...P[c].map((x,i)=>{const b=el("button",x,()=>{res.textContent=i===n?"🎉⭐👏":"🤔";if(i===n)setTimeout(()=>{if(row.isConnected)game()},1200)});b.style.fontSize="3rem";return b}));
@@ -110,7 +121,7 @@ $("langs").replaceChildren(...Object.keys(T).map(k=>{const b=el("button",T[k].n,
 const mine=videos.filter(v=>v.lang===lang&&(!v.age||v.age===age));
 $("ages").replaceChildren(...Object.keys(AGES).map(k=>{const b=el("button",k,()=>{age=k;close();$("panel").hidden=true;render()});b.setAttribute("aria-pressed",k===age);return b}));
 const tiles=AGES[age].map(c=>tile(P[c][0],t.cats[c],BG[c%4],()=>lesson(c,0))).concat(mine.map(v=>tile("▶️",v.name,"var(--a)",()=>play(v))));
-tiles.unshift(tile("🔤","ABC","var(--b)",()=>movie(false)),tile("🔢","1–10","var(--d)",()=>movie(true)));tiles.unshift(tile("🎮",t.play,"var(--c)",game));online.filter(n=>n.toLowerCase().startsWith(lang+"-")).forEach(n=>tiles.push(tile("🎬",n.slice(3).replace(/\.[^.]+$/,"").replace(/[-_]/g," "),"var(--a)",()=>watch(n))));if(lang==="sq")tiles.unshift(tile("🐤","Përralla","var(--a)",()=>tale(0)));if(lang==="sq")tiles.unshift(tile("🍎","Numëro","var(--b)",count));$("grid").replaceChildren(...tiles);$("parent").textContent="🔒 "+t.parent;$("help").textContent=t.help;
+tiles.unshift(tile("🔤","ABC","var(--b)",()=>movie(false)),tile("🔢","1–10","var(--d)",()=>movie(true)));tiles.unshift(tile("🎮",t.play,"var(--c)",game));online.filter(n=>n.toLowerCase().startsWith(lang+"-")).forEach(n=>tiles.push(tile("🎬",n.slice(3).replace(/\.[^.]+$/,"").replace(/[-_]/g," "),"var(--a)",()=>watch(n))));if(lang==="sq")tiles.unshift(tile("🐤","Përralla","var(--a)",()=>tale(0)));if(lang==="sq")tiles.unshift(tile("🍎","Numëro","var(--b)",count));if(lang==="sq")tiles.unshift(tile("🧠","Kujtesa","var(--c)",memory));$("grid").replaceChildren(...tiles);$("parent").textContent="🔒 "+t.parent;$("help").textContent=t.help;
 $("list").replaceChildren(...mine.map(v=>el("button",t.del+": "+v.name,()=>{try{db.transaction("v","readwrite").objectStore("v").delete(v.id).onsuccess=load}catch(e){}})))}
 function tile(icon,name,bg,fn){const b=el("button","",fn);b.className="tile";b.style.background=bg;b.append(el("span",icon),name);return b}
 function load(){try{db.transaction("v").objectStore("v").getAll().onsuccess=e=>{videos=e.target.result;render()}}catch(e){}}
